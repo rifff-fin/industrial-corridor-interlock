@@ -1,0 +1,174 @@
+# Example requests (VS Code REST Client / JetBrains HTTP client).
+# Swagger UI: {{host}}/api/docs   OpenAPI JSON (Postman import): {{host}}/api/openapi.json
+
+@host = http://localhost:8080
+@junction = junction-a
+
+### Health
+GET {{host}}/api/health
+
+### List junctions
+GET {{host}}/api/junctions
+
+### Current state of one junction (desired vs actual, queues, scores, mode)
+GET {{host}}/api/junctions/{{junction}}
+
+### Add a T-junction (no west approach) with a shorter minimum green
+POST {{host}}/api/junctions
+Content-Type: application/json
+
+{
+  "id": "junction-b",
+  "name": "Junction B (dock 4 tee)",
+  "directions": ["NORTH", "SOUTH", "EAST"],
+  "min_green_ms": 6000
+}
+
+### Telemetry: a truck arrives from the east
+POST {{host}}/api/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt-1001",
+  "event_type": "VEHICLE_ARRIVED",
+  "junction_id": "{{junction}}",
+  "vehicle_id": "truck-17",
+  "vehicle_type": "TRUCK",
+  "direction": "EAST",
+  "sequence_no": 1,
+  "timestamp": "{{$datetime iso8601}}"
+}
+
+### Same event again -> 200 DUPLICATE_EVENT, nothing changes
+POST {{host}}/api/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt-1001",
+  "event_type": "VEHICLE_ARRIVED",
+  "junction_id": "{{junction}}",
+  "vehicle_id": "truck-17",
+  "vehicle_type": "TRUCK",
+  "direction": "EAST",
+  "sequence_no": 1,
+  "timestamp": "{{$datetime iso8601}}"
+}
+
+### The truck clears the junction
+POST {{host}}/api/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt-1002",
+  "event_type": "VEHICLE_CLEARED",
+  "junction_id": "{{junction}}",
+  "vehicle_id": "truck-17",
+  "vehicle_type": "TRUCK",
+  "direction": "EAST",
+  "sequence_no": 2,
+  "timestamp": "{{$datetime iso8601}}"
+}
+
+### Emergency vehicle from the north (preempts)
+POST {{host}}/api/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt-1003",
+  "event_type": "VEHICLE_ARRIVED",
+  "junction_id": "{{junction}}",
+  "vehicle_id": "fire-2",
+  "vehicle_type": "EMERGENCY",
+  "direction": "NORTH",
+  "sequence_no": 1,
+  "timestamp": "{{$datetime iso8601}}"
+}
+
+### Operator: manual green for the east-west phase, 45 s
+POST {{host}}/api/junctions/{{junction}}/commands
+Content-Type: application/json
+
+{
+  "command": "MANUAL_GREEN_REQUEST",
+  "operator_id": "op-shift-a",
+  "direction": "EAST",
+  "duration_seconds": 45
+}
+
+### Operator: back to automatic (also starts recovery from DEGRADED / FAIL_SAFE)
+POST {{host}}/api/junctions/{{junction}}/commands
+Content-Type: application/json
+
+{
+  "command": "RETURN_TO_AUTOMATIC",
+  "operator_id": "op-shift-a"
+}
+
+### Audit history, newest first, filtered
+GET {{host}}/api/junctions/{{junction}}/history?type=MODE_CHANGED,EMERGENCY_PREEMPTION&limit=50
+
+### Next page (use next_before_id from the previous response)
+GET {{host}}/api/junctions/{{junction}}/history?limit=50&before_id=120
+
+### Live stream (Server-Sent Events: snapshot + audit)
+GET {{host}}/api/junctions/{{junction}}/stream
+Accept: text/event-stream
+
+### Simulated PLC: what the device is doing
+GET {{host}}/api/controller/{{junction}}
+
+### Simulated PLC: NACK the next command
+POST {{host}}/api/controller/ack
+Content-Type: application/json
+
+{
+  "junction_id": "{{junction}}",
+  "status": "NACK"
+}
+
+### Simulated PLC: ACK the next command 6 s late (past the 3 s timeout)
+POST {{host}}/api/controller/ack
+Content-Type: application/json
+
+{
+  "junction_id": "{{junction}}",
+  "status": "ACK",
+  "delay_ms": 6000
+}
+
+### Simulated PLC: go offline (junction drops to FAIL_SAFE)
+POST {{host}}/api/controller/ack
+Content-Type: application/json
+
+{
+  "junction_id": "{{junction}}",
+  "status": "OFFLINE"
+}
+
+### Simulated PLC: come back online
+POST {{host}}/api/controller/ack
+Content-Type: application/json
+
+{
+  "junction_id": "{{junction}}",
+  "status": "ACK"
+}
+
+### Simulated PLC: answer the in-flight (or next) command with lamps that conflict -> FAIL_SAFE
+POST {{host}}/api/controller/ack
+Content-Type: application/json
+
+{
+  "junction_id": "{{junction}}",
+  "status": "ACK",
+  "reported_signals": { "NORTH": "GREEN", "SOUTH": "GREEN", "EAST": "GREEN", "WEST": "GREEN" }
+}
+
+### Simulated PLC: stop auto-ACKing (every command then needs a manual ACK)
+PATCH {{host}}/api/controller/{{junction}}
+Content-Type: application/json
+
+{
+  "auto_ack": false,
+  "latency_ms": 150
+}
