@@ -1,0 +1,24 @@
+# ---- Kept out of the repo: assessment brief & personal planning notes ----
+*.pdf
+PLAN.md
+notes/
+
+# ---- Dependencies / build output ----
+node_modules/
+dist/
+build/
+coverage/
+
+# ---- Environment / secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- Logs / OS / editor ----
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
