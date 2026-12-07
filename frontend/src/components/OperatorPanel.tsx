@@ -31,6 +31,7 @@ export function OperatorPanel({ junction: j }: { junction: JunctionView }) {
   let autoBlocked: string | null = null;
   if (j.recovering) autoBlocked = 'Recovery already in progress.';
   else if (j.mode === 'AUTOMATIC') autoBlocked = 'Already automatic.';
+  else if (j.controller.status === 'OFFLINE') autoBlocked = 'Controller is offline; it has to report back before recovery.';
   else if (!operatorId) autoBlocked = 'Enter an operator id.';
 
   return (

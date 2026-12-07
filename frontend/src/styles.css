@@ -224,7 +224,7 @@ body {
 
 @keyframes blink {
   50% {
-    background: transparent;
+    background: #fff;
     color: var(--alarm);
   }
 }
@@ -559,7 +559,7 @@ select:disabled {
 }
 
 .row > .grow {
-  flex: 1;
+  flex: 1 1 130px;
 }
 
 .hint {
