@@ -1,5 +1,6 @@
 import { Banners } from './components/Banners';
 import { BootScreen } from './components/BootScreen';
+import { ControllerPanel } from './components/ControllerPanel';
 import { Intersection } from './components/Intersection';
 import { OperatorPanel } from './components/OperatorPanel';
 import { StatePanel } from './components/StatePanel';
@@ -40,6 +41,7 @@ function Console() {
           <div className="area-controls">
             <TrafficPanel junction={junction} />
             <OperatorPanel junction={junction} />
+            <ControllerPanel junction={junction} />
           </div>
           <div className="area-audit" />
         </main>
