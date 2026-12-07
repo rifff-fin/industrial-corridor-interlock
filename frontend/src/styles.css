@@ -609,3 +609,218 @@ select:disabled {
   color: var(--ink-3);
   text-align: center;
 }
+
+/* ---------------------------------------------------------------- intersection mimic */
+
+.mimic {
+  position: relative;
+  border: 1px solid var(--line);
+  background: #d3d6d8;
+}
+
+.mimic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 480px;
+}
+
+.mimic.is-stale svg {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.stale-flag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font: 700 10px var(--mono);
+  letter-spacing: 0.08em;
+}
+
+.ground {
+  fill: #d3d6d8;
+}
+
+.road {
+  fill: #a5aaae;
+}
+
+.junction-box {
+  fill: #6c7379;
+}
+
+.centreline {
+  stroke: #eceeef;
+  stroke-width: 1.5;
+  stroke-dasharray: 7 6;
+}
+
+.stopline {
+  stroke: #f4f5f5;
+  stroke-width: 3;
+}
+
+.chip {
+  fill: #f3f4f4;
+  stroke: #2b3035;
+  stroke-width: 1.2;
+}
+
+.chip-emergency {
+  fill: var(--alarm);
+  stroke: #6d1510;
+}
+
+.chip-ghost {
+  fill: none;
+  stroke: #2b3035;
+  stroke-dasharray: 3 2;
+}
+
+.chip-text,
+.chip-more {
+  font: 700 9px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+}
+
+.chip-emergency + .chip-text {
+  fill: #fff;
+}
+
+.arm-name {
+  font: 700 8px var(--mono);
+  letter-spacing: 0.06em;
+  text-anchor: middle;
+  fill: #2f3539;
+}
+
+.arm-queue {
+  font: 700 10px var(--mono);
+  text-anchor: middle;
+  fill: var(--ink);
+}
+
+.arm-closed {
+  font: 700 8px var(--mono);
+  letter-spacing: 0.08em;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink-3);
+}
+
+.head {
+  fill: #23282c;
+  stroke: #111;
+}
+
+.lamp-off {
+  fill: var(--lamp-off);
+}
+
+.lamp-red {
+  fill: var(--lamp-red);
+}
+
+.lamp-yellow {
+  fill: var(--lamp-yellow);
+}
+
+.lamp-green {
+  fill: var(--lamp-green);
+}
+
+.lamp-unknown {
+  font: 700 11px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #e6e9eb;
+}
+
+.head-label {
+  font: 700 7px var(--mono);
+  dominant-baseline: central;
+  fill: var(--ink-2);
+}
+
+.mismatch {
+  fill: none;
+  stroke: var(--warn-line);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.centre-state {
+  font: 700 11px var(--mono);
+  text-anchor: middle;
+  fill: #fff;
+}
+
+.centre-timer {
+  font: 700 13px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #fff;
+}
+
+.centre-pending {
+  font: 600 9px var(--mono);
+  text-anchor: middle;
+  fill: var(--warn-bg);
+}
+
+.signal-table {
+  margin-top: 8px;
+}
+
+.signal-table tr.is-mismatch td {
+  background: var(--warn-bg) !important;
+}
+
+.aspect {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+}
+
+.aspect-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #1b1f23;
+}
+
+.aspect-dot.lamp-red {
+  background: var(--lamp-red);
+}
+
+.aspect-dot.lamp-yellow {
+  background: var(--lamp-yellow);
+}
+
+.aspect-dot.lamp-green {
+  background: var(--lamp-green);
+}
+
+.aspect-dot.lamp-off {
+  background: var(--lamp-off);
+}
+
+.optimistic {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.centre-caption {
+  font: 600 8px var(--mono);
+  letter-spacing: 0.06em;
+  text-anchor: middle;
+  fill: #d5d9dc;
+}

@@ -1,5 +1,6 @@
 import { Banners } from './components/Banners';
 import { BootScreen } from './components/BootScreen';
+import { Intersection } from './components/Intersection';
 import { TopBar } from './components/TopBar';
 import { ConsoleProvider, useConsole, useSelectedJunction } from './state/ConsoleProvider';
 
@@ -25,7 +26,12 @@ function Console() {
         <div className="empty">{state.order.length === 0 ? 'No junctions configured yet.' : 'Loading junction…'}</div>
       ) : (
         <main className="layout" key={junction.id}>
-          <div className="empty">{junction.name}</div>
+          <div className="area-view">
+            <Intersection junction={junction} />
+            <div className="area-view-side" />
+          </div>
+          <div className="area-controls" />
+          <div className="area-audit" />
         </main>
       )}
     </div>
