@@ -326,6 +326,7 @@ Every item in the brief is done. One part is checked by hand instead of by autom
 - MQTT ingestion next to REST, the bonus item in the brief
 - Per-junction leases so that more than one API instance can run
 - Retention for `audit_log` and `processed_events`, which currently grow without limit
+- Page the audit log by `(at, id)` instead of `id` alone. TiDB hands out `AUTO_INCREMENT` values in blocks (the live log jumped from id 3 to 4001 after a restart), so on TiDB a newer row isn't guaranteed a higher id, and on a long log "older entries" could skip rows. The log itself is ordered by time, so what the console shows is correct.
 
 ## 6. AI / tool usage
 
