@@ -1,0 +1,166 @@
+import type { LinkState } from '../api/stream';
+import type { DeviceView, Direction, JunctionView } from '../api/types';
+
+// All console state goes through this reducer. It is pure so the merge rules can be tested
+// without a browser (tests/store.test.ts).
+
+export type BannerLevel = 'alarm' | 'warn' | 'info';
+
+export interface Banner {
+  id: number;
+  level: BannerLevel;
+  title: string;
+  text: string;
+  at: number;
+}
+
+export interface ConsoleState {
+  boot: 'loading' | 'ready' | 'failed';
+  bootError: string | null;
+  bootAttempts: number;
+  junctions: Record<string, JunctionView>;
+  order: string[];
+  selected: string | null;
+  link: LinkState;
+  /** Client time of the last state received for the selected junction. */
+  lastUpdateAt: number | null;
+  /** Server clock minus client clock, so countdowns use the server's notion of time. */
+  skewMs: number;
+  devices: Record<string, DeviceView>;
+  banners: Banner[];
+  /** Action keys with requests in flight; buttons read this to disable themselves. */
+  busy: Record<string, number>;
+  /** Arrivals sent but not yet confirmed, shown as "+n" next to the queue count. */
+  pendingArrivals: Record<string, Partial<Record<Direction, number>>>;
+  /** Bumped whenever audit rows arrive for the selected junction; the history panel refetches on it. */
+  auditSeq: number;
+  nextBannerId: number;
+}
+
+export type Action =
+  | { type: 'BOOT_OK'; junctions: JunctionView[]; at: number }
+  | { type: 'BOOT_FAILED'; message: string }
+  | { type: 'SELECT'; id: string }
+  | { type: 'SNAPSHOT'; view: JunctionView; fresh: boolean; at: number }
+  | { type: 'LINK'; state: LinkState }
+  | { type: 'AUDIT'; junctionId: string }
+  | { type: 'DEVICE'; device: DeviceView }
+  | { type: 'BANNER'; level: BannerLevel; title: string; text: string; at: number }
+  | { type: 'DISMISS'; id: number }
+  | { type: 'EXPIRE_BANNERS'; olderThan: number }
+  | { type: 'BUSY'; key: string; delta: 1 | -1 }
+  | { type: 'ARRIVAL_PENDING'; junctionId: string; direction: Direction; delta: 1 | -1 };
+
+export const MAX_BANNERS = 4;
+
+export const initialState: ConsoleState = {
+  boot: 'loading',
+  bootError: null,
+  bootAttempts: 0,
+  junctions: {},
+  order: [],
+  selected: null,
+  link: 'connecting',
+  lastUpdateAt: null,
+  skewMs: 0,
+  devices: {},
+  banners: [],
+  busy: {},
+  pendingArrivals: {},
+  auditSeq: 0,
+  nextBannerId: 1,
+};
+
+export function reducer(state: ConsoleState, action: Action): ConsoleState {
+  switch (action.type) {
+    case 'BOOT_OK': {
+      let next: ConsoleState = { ...state, boot: 'ready', bootError: null };
+      for (const view of action.junctions) next = mergeView(next, view, true, action.at);
+      if (!next.selected || !next.junctions[next.selected]) next = { ...next, selected: next.order[0] ?? null };
+      return next;
+    }
+
+    case 'BOOT_FAILED':
+      // Keep whatever we already had on screen; only the very first load shows the boot screen.
+      return {
+        ...state,
+        boot: state.boot === 'ready' ? 'ready' : 'failed',
+        bootError: action.message,
+        bootAttempts: state.bootAttempts + 1,
+      };
+
+    case 'SELECT':
+      if (state.selected === action.id) return state;
+      return { ...state, selected: action.id, link: 'connecting', lastUpdateAt: null };
+
+    case 'SNAPSHOT':
+      return mergeView(state, action.view, action.fresh, action.at);
+
+    case 'LINK':
+      return state.link === action.state ? state : { ...state, link: action.state };
+
+    case 'AUDIT':
+      return action.junctionId === state.selected ? { ...state, auditSeq: state.auditSeq + 1 } : state;
+
+    case 'DEVICE':
+      return { ...state, devices: { ...state.devices, [action.device.junction_id]: action.device } };
+
+    case 'BANNER': {
+      // the same message again just moves to the top instead of stacking up
+      const others = state.banners.filter((b) => !(b.title === action.title && b.text === action.text));
+      const banner: Banner = {
+        id: state.nextBannerId,
+        level: action.level,
+        title: action.title,
+        text: action.text,
+        at: action.at,
+      };
+      return { ...state, banners: [banner, ...others].slice(0, MAX_BANNERS), nextBannerId: state.nextBannerId + 1 };
+    }
+
+    case 'DISMISS':
+      return { ...state, banners: state.banners.filter((b) => b.id !== action.id) };
+
+    case 'EXPIRE_BANNERS': {
+      const kept = state.banners.filter((b) => b.level === 'alarm' || b.at >= action.olderThan);
+      return kept.length === state.banners.length ? state : { ...state, banners: kept };
+    }
+
+    case 'BUSY': {
+      const count = (state.busy[action.key] ?? 0) + action.delta;
+      const busy = { ...state.busy };
+      if (count > 0) busy[action.key] = count;
+      else delete busy[action.key];
+      return { ...state, busy };
+    }
+
+    case 'ARRIVAL_PENDING': {
+      const forJunction = { ...state.pendingArrivals[action.junctionId] };
+      const count = Math.max(0, (forJunction[action.direction] ?? 0) + action.delta);
+      if (count > 0) forJunction[action.direction] = count;
+      else delete forJunction[action.direction];
+      return { ...state, pendingArrivals: { ...state.pendingArrivals, [action.junctionId]: forJunction } };
+    }
+  }
+}
+
+/**
+ * Snapshots arrive from two places (HTTP responses and the SSE stream) and can overtake each other,
+ * so an older version never replaces a newer one. A fresh snapshot (first after connecting) is
+ * always taken as-is: after a backend restart without a database the version counter starts over.
+ */
+function mergeView(state: ConsoleState, view: JunctionView, fresh: boolean, at: number): ConsoleState {
+  const current = state.junctions[view.id];
+  if (current && !fresh && view.version < current.version) return state;
+
+  const isSelected = view.id === state.selected;
+  return {
+    ...state,
+    junctions: { ...state.junctions, [view.id]: view },
+    order: state.order.includes(view.id) ? state.order : [...state.order, view.id],
+    lastUpdateAt: isSelected ? at : state.lastUpdateAt,
+    skewMs: isSelected ? Date.parse(view.server_time) - at : state.skewMs,
+  };
+}
+
+export const isBusy = (state: ConsoleState, key: string) => (state.busy[key] ?? 0) > 0;
