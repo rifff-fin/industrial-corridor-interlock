@@ -1,0 +1,9 @@
+# Netlify builds only the operator console. Set VITE_API_URL in the site's environment variables
+# to the Render URL of the API before the first deploy (it is baked into the build).
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
