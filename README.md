@@ -2,6 +2,17 @@
 
 Backend and operator console for a signal interlock that manages shared factory corridors used by forklifts, AGVs, trucks, employee vehicles and emergency vehicles. Junctions are created through configuration; Junction A is not special.
 
+**Live**
+
+| | |
+|---|---|
+| Operator console | https://interlockconsole.netlify.app |
+| API | https://interlock-api.onrender.com |
+| API docs (Swagger UI) | https://interlock-api.onrender.com/api/docs |
+| OpenAPI document (Postman: Import → Link) | https://interlock-api.onrender.com/api/openapi.json |
+| Health check | https://interlock-api.onrender.com/api/health |
+| Source | https://github.com/rifff-fin/industrial-corridor-interlock |
+
 ```
 backend/
   src/domain/       state machine, scheduler and safety rules: plain TypeScript, no I/O
@@ -123,12 +134,12 @@ React 19 and Vite, with no UI or state library. Everything the server sends goes
 
 ## Deployment
 
-Three free tiers: TiDB Cloud for MySQL, Render for the API, Netlify for the console. Credentials go into each service's dashboard and are never committed.
+Live at the addresses at the top of this file. Three free tiers: TiDB Cloud for MySQL, Render for the API, Netlify for the console. Credentials go into each service's dashboard and are never committed.
 
 1. **Database (TiDB Cloud).** Create a free Starter cluster in the same region as the API (`region: oregon` in `render.yaml`, so AWS Oregon), run `CREATE DATABASE interlock;` in its SQL editor, and copy the connection string as `mysql://USER:PASSWORD@HOST:4000/interlock`. TLS switches on by itself for `*.tidbcloud.com`, and the API applies its migrations at startup.
 2. **API (Render).** New → Blueprint → this repository. `render.yaml` defines the `interlock-api` web service. Enter `DATABASE_URL` from step 1 when asked; `CORS_ORIGIN` can wait for step 4. Check that `https://<service>.onrender.com/api/health` answers with `"store": "mysql"`.
 3. **Console (Netlify).** Add new site → import this repository; `netlify.toml` builds `frontend/`. Before the first deploy, set the site's environment variable `VITE_API_URL` to the Render URL. Vite bakes it into the build, so changing it later needs a redeploy.
-4. **Lock CORS.** Set `CORS_ORIGIN` on Render to the Netlify URL, for example `https://interlock-console.netlify.app`.
+4. **Lock CORS.** Set `CORS_ORIGIN` on Render to the Netlify URL, here `https://interlockconsole.netlify.app`.
 
 The API keeps timers and SSE streams open, so it runs as a long-lived web service rather than serverless functions, and as a single instance (see [assumptions](#4-assumptions--questions--requirement-issues)). A free Render service sleeps after 15 minutes without traffic and takes about a minute to wake up. In the meantime the console shows its boot screen and connects when the API answers. Each wake-up is a real restart, so the audit log gains an `ENGINE_RESTARTED` entry and the recovery path in [section 3](#3-crash-recovery-protocol) runs.
 
