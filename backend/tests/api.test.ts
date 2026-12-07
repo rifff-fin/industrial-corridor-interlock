@@ -373,6 +373,29 @@ describe('live stream (SSE)', () => {
     }
   });
 
+  it('sends ping events so clients can tell a live stream from a dead one', async () => {
+    rt.stop();
+    rt = createRuntime({ store: new MemoryStore(), storeKind: 'memory', plcLatencyMs: 10, liveHeartbeatMs: 40, log: () => undefined });
+    app = createApp(rt, { log: () => undefined });
+    await rt.engine.createJunction({ id: 'junction-a' });
+    const server = app.listen(0);
+    const { port } = server.address() as AddressInfo;
+    let body = '';
+    const req = http.get(`http://127.0.0.1:${port}/api/junctions/junction-a/stream`, (res) => {
+      res.setEncoding('utf8');
+      res.on('data', (chunk: string) => (body += chunk));
+    });
+    try {
+      const text = await waitFor(() => body, (b) => b.includes('event: ping'));
+      const data = /event: ping\ndata: (.+)/.exec(text)?.[1];
+      expect(JSON.parse(data!).server_time).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    } finally {
+      req.destroy();
+      rt.hub.close();
+      await new Promise((r) => server.close(r));
+    }
+  });
+
   it('returns 404 (not a stream) for an unknown junction', async () => {
     const res = await request(app).get('/api/junctions/junction-z/stream');
     expect(res.status).toBe(404);

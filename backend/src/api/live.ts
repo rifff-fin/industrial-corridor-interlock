@@ -1,18 +1,21 @@
 import type { Request, Response } from 'express';
 
-const HEARTBEAT_MS = 15_000;
+export const HEARTBEAT_MS = 15_000;
 
 // Server-Sent Events, one channel per junction. Plain HTTP, so it survives proxies and needs no extra library.
 export class LiveHub {
   readonly #channels = new Map<string, Set<Response>>();
   readonly #heartbeat: ReturnType<typeof setInterval>;
 
-  constructor() {
+  constructor(heartbeatMs = HEARTBEAT_MS) {
+    // A real event rather than an SSE comment: browsers hide comments from the page, and the console
+    // needs to see that the stream is alive to notice a connection that died without closing.
     this.#heartbeat = setInterval(() => {
+      const data = { server_time: new Date().toISOString() };
       for (const clients of this.#channels.values()) {
-        for (const res of clients) res.write(': ping\n\n');
+        for (const res of clients) write(res, 'ping', data);
       }
-    }, HEARTBEAT_MS);
+    }, heartbeatMs);
     this.#heartbeat.unref();
   }
 

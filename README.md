@@ -68,7 +68,7 @@ Interactive docs are served at `/api/docs` (Swagger UI). The raw OpenAPI 3.1 doc
 
 Errors that never reach the engine use `{ "error": { "code", "message", "details"? } }`.
 
-**Live updates.** The console subscribes to the SSE stream. The engine publishes after each commit, so a client never sees a state that isn't in the database. The stream sends a comment every 15 s to keep proxies from closing it, and `retry: 3000` makes browsers reconnect on their own; every reconnect starts with a full snapshot, so a missed event can't leave the console stale.
+**Live updates.** The console subscribes to the SSE stream. The engine publishes after each commit, so a client never sees a state that isn't in the database. Every 15 s the stream sends a `ping` event, which keeps proxies from closing it and lets the console notice a connection that died without closing; `retry: 3000` makes browsers reconnect on their own, and every reconnect starts with a full snapshot, so a missed event can't leave the console stale.
 
 **Configuration** (`backend/.env`, see `.env.example`):
 

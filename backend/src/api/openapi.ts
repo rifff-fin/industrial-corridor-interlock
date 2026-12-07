@@ -340,7 +340,7 @@ export const openApiDocument = {
         tags: ['Junctions'],
         summary: 'Live updates (Server-Sent Events)',
         description:
-          'Sends `snapshot` (a Junction) on connect and after every change, and `audit` (an array of AuditEntry) as entries are written. Comment pings every 15 s.',
+          'Sends `snapshot` (a Junction) on connect and after every change, and `audit` (an array of AuditEntry) as entries are written. A `ping` event (`{ server_time }`) every 15 s lets clients detect a dead connection.',
         parameters: [idParam],
         responses: {
           200: { description: 'Event stream', content: { 'text/event-stream': { schema: { type: 'string' } } } },

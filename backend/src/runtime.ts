@@ -26,12 +26,14 @@ export function createRuntime(options: {
   store: JunctionStore & AuditReader;
   storeKind: StoreKind;
   plcLatencyMs?: number;
+  /** Interval of the SSE `ping` event. */
+  liveHeartbeatMs?: number;
   clock?: Clock;
   log?: (err: unknown) => void;
 }): Runtime {
   const clock = options.clock ?? systemClock;
   const log = options.log ?? ((err) => console.error(err));
-  const hub = new LiveHub();
+  const hub = new LiveHub(options.liveHeartbeatMs);
   const plc = new SimulatedPlc({ latencyMs: options.plcLatencyMs, onError: log });
 
   const engine = new InterlockEngine({
