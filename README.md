@@ -121,6 +121,17 @@ React 19 and Vite, with no UI or state library. Everything the server sends goes
 
 **Loading, busy and error states.** Buttons show their own busy state and are disabled while their request is in flight. A new arrival appears as a faded chip until the engine confirms it. A rejected command shows the engine's reason in a banner, for example `409 MANUAL_CONFLICT: op-shift-a holds a manual override for EW (41s left)`. If the backend is unreachable at load, a boot screen keeps retrying. If the stream goes quiet for 35 s (the backend pings every 15 s) or a poll fails, the intersection is greyed out, an alarm banner says how old the shown state is, and the console reconnects with backoff. It returns to live on its own once the backend is back.
 
+## Deployment
+
+Three free tiers: TiDB Cloud for MySQL, Render for the API, Netlify for the console. Credentials go into each service's dashboard and are never committed.
+
+1. **Database (TiDB Cloud).** Create a free cluster, run `CREATE DATABASE interlock;` in its SQL editor, and copy the connection string as `mysql://USER:PASSWORD@HOST:4000/interlock`. TLS switches on by itself for `*.tidbcloud.com`, and the API applies its migrations at startup.
+2. **API (Render).** New → Blueprint → this repository. `render.yaml` defines the `interlock-api` web service. Enter `DATABASE_URL` from step 1 when asked; `CORS_ORIGIN` can wait for step 4. Check that `https://<service>.onrender.com/api/health` answers with `"store": "mysql"`.
+3. **Console (Netlify).** Add new site → import this repository; `netlify.toml` builds `frontend/`. Before the first deploy, set the site's environment variable `VITE_API_URL` to the Render URL. Vite bakes it into the build, so changing it later needs a redeploy.
+4. **Lock CORS.** Set `CORS_ORIGIN` on Render to the Netlify URL, for example `https://interlock-console.netlify.app`.
+
+The API keeps timers and SSE streams open, so it runs as a long-lived web service rather than serverless functions, and as a single instance (see [assumptions](#4-assumptions--questions--requirement-issues)). A free Render service sleeps after 15 minutes without traffic and takes about a minute to wake up. In the meantime the console shows its boot screen and connects when the API answers. Each wake-up is a real restart, so the audit log gains an `ENGINE_RESTARTED` entry and the recovery path in [section 3](#3-crash-recovery-protocol) runs.
+
 ## 1. Architecture & concurrency strategy
 
 **Domain** (`src/domain`). The whole junction lives in one pure function:
@@ -264,6 +275,7 @@ Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yel
 - **Yellow (5 s) and all-red (2 s) are fixed constants**, not per-junction config, because they are safety values from the spec. Green timings are configurable per junction.
 - **Resync to ALL_RED from an unknown state** assumes the field controller runs its own all-red fallback or conflict monitor when it loses the central link, which is standard for real signal controllers.
 - **The PLC simulator runs inside the backend process.** In production it would be a separate adapter, for example Modbus or OPC UA, talking to a real controller. One consequence: in this demo the "PLC" restarts with the backend, so it has no lamp state to report until it receives its first command.
+- **One API instance owns the junctions.** Each junction's actor lives in a single process. A second instance pointed at the same database can't corrupt state, because the version check rejects its stale writes, but whichever instance falls behind would have every write for that junction refused until it restarts and reloads. Running more than one would need per-junction ownership, for example a lease row per junction.
 - **Controller command ids are idempotent:** executing the same command again is a no-op plus a fresh ACK. Resending after a restart depends on this.
 - **Audit immutability is enforced by the application and by grants, not by triggers.** The app user should only have `INSERT, SELECT` on `audit_log`. Triggers are avoided so the same schema runs on TiDB Cloud.
 - **Known limitation:** an emergency vehicle that never reports `VEHICLE_CLEARED` holds its green until an operator intervenes. The same applies to a queued vehicle whose clearance is lost. Next step: dwell-time expiry with an alert.
