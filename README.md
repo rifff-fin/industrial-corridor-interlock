@@ -27,7 +27,7 @@ docker-compose.yml  optional local MySQL 8.4
 cd backend
 npm install
 npm run dev            # API on :8080, Swagger UI at /api/docs (in-memory store unless DATABASE_URL is set)
-npm test               # 199 tests, about 6s (MySQL integration tests skip without a database)
+npm test               # 200 tests, about 6s (MySQL integration tests skip without a database)
 npm run typecheck
 SOAK_SEEDS=1000 SOAK_STEPS=600 npm test -- invariants   # longer randomized safety run
 ```
@@ -282,18 +282,35 @@ Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yel
 
 ## 5. Implementation status & next steps
 
+**Completed**
+
 - [x] Domain engine: signal state machine, invariants, scheduler, emergency, manual override, desired vs actual, fault modes
 - [x] Per-junction actor with serialized mailbox, deadline timers, in-memory store
 - [x] MySQL persistence: migrations, transactional commit with optimistic versioning, global event dedupe, filterable audit history
 - [x] Simulated PLC: auto-ACK with latency, injected NACK, delayed ACK, OFFLINE and back, divergent reports, manual-ACK mode
 - [x] Crash recovery: `RESTORE` on boot, resend of in-flight commands, absolute deadlines, post-restart status check
 - [x] REST API with strict request validation, consistent outcome/error format and status codes
-- [x] Live updates over Server-Sent Events (snapshot on connect, then per commit)
+- [x] Live updates over Server-Sent Events (snapshot on connect, then per commit, with a 15 s ping)
 - [x] API docs: OpenAPI 3.1 at `/api/openapi.json`, Swagger UI at `/api/docs`, `api.http`
-- [x] Tests: 199 in total, covering unit, concurrency, recovery and HTTP (every endpoint, malformed payloads, SSE, the five-input concurrent stress case over HTTP, store outage → 503); a seeded randomized safety test including random restarts (40 seeds by default; 1,000 × 600 steps passes)
-- [ ] MySQL integration run: the store contract plus the kill-and-restart test exist in `tests/integration/` but haven't yet been run against a live MySQL/TiDB
-- [ ] Operator console (step 4)
-- [ ] Deployment (Render + TiDB Cloud + Netlify)
+- [x] Operator console: desired vs actual signals per approach, queues, mode and controller status; traffic, operator and PLC panels; the one-click concurrent stress test; filtered audit log; switching between and creating junctions; busy and disabled states; offline and rejection banners; automatic reconnect
+- [x] Backend tests: 200, covering unit, concurrency, recovery and HTTP (every endpoint, malformed payloads, SSE, the five-input concurrent stress case over HTTP, store outage → 503), plus a seeded randomized safety test with random restarts (40 seeds by default; 1,000 × 600 steps passes)
+- [x] Console tests: 38, covering the reducer's merge rules (stale snapshots, reconnects, polls versus the stream), the stress-test plan, the junction form validation and the id helpers
+- [x] Deployment config: `render.yaml` and `netlify.toml`
+
+**Partial or not yet verified**
+
+- [ ] MySQL integration run: the store contract and the kill-and-restart test exist in `tests/integration/` but haven't yet been run against a live MySQL or TiDB. Every other test runs on the in-memory store, which implements the same contract.
+- [ ] Deployment: the config is ready but nothing is deployed yet. It needs the TiDB Cloud, Render and Netlify accounts; see [Deployment](#deployment).
+- [ ] Console UI tests: the logic has unit tests, but the components were checked by hand in a browser (desktop, and 390 px wide for mobile), including the backend going down and coming back. There are no automated UI tests.
+
+**What I'd build next**
+
+- A dwell-time limit for vehicles that never send `VEHICLE_CLEARED`, emergencies above all, with an operator alert (see the known limitation in section 4)
+- Authentication and roles. Today any client can send operator commands and controller injections, and `operator_id` is taken on trust.
+- A real controller adapter (Modbus or OPC UA) in its own process, replacing the in-process simulator
+- MQTT ingestion next to REST, the bonus item in the brief
+- Per-junction leases so that more than one API instance can run
+- Retention for `audit_log` and `processed_events`, which currently grow without limit
 
 ## 6. AI / tool usage
 
