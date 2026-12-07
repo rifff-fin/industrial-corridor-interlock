@@ -19,6 +19,7 @@ frontend/           operator console (React + Vite)
 render.yaml         Render blueprint for the API
 netlify.toml        Netlify build settings for the console
 docker-compose.yml  optional local MySQL 8.4
+DEPLOY.md           step-by-step deployment guide
 ```
 
 **Backend**
@@ -27,7 +28,7 @@ docker-compose.yml  optional local MySQL 8.4
 cd backend
 npm install
 npm run dev            # API on :8080, Swagger UI at /api/docs (in-memory store unless DATABASE_URL is set)
-npm test               # 200 tests, about 6s (MySQL integration tests skip without a database)
+npm test               # 206 tests, about 6s (MySQL integration tests skip without a database)
 npm run typecheck
 SOAK_SEEDS=1000 SOAK_STEPS=600 npm test -- invariants   # longer randomized safety run
 ```
@@ -47,7 +48,7 @@ TEST_DATABASE_URL=mysql://root:interlock@127.0.0.1:3306/interlock_test npm test 
 cd frontend
 npm install
 npm run dev            # http://localhost:5173; Vite proxies /api to :8080, so no CORS setup is needed
-npm test               # 38 tests, no browser needed
+npm test               # 40 tests, no browser needed
 npm run build          # production build in dist/; set VITE_API_URL to the API's address first
 ```
 
@@ -123,9 +124,9 @@ React 19 and Vite, with no UI or state library. Everything the server sends goes
 
 ## Deployment
 
-Three free tiers: TiDB Cloud for MySQL, Render for the API, Netlify for the console. Credentials go into each service's dashboard and are never committed.
+Three free tiers: TiDB Cloud for MySQL, Render for the API, Netlify for the console. Credentials go into each service's dashboard and are never committed. **[DEPLOY.md](DEPLOY.md) walks through every click**, with checks and troubleshooting; the short version follows.
 
-1. **Database (TiDB Cloud).** Create a free cluster, run `CREATE DATABASE interlock;` in its SQL editor, and copy the connection string as `mysql://USER:PASSWORD@HOST:4000/interlock`. TLS switches on by itself for `*.tidbcloud.com`, and the API applies its migrations at startup.
+1. **Database (TiDB Cloud).** Create a free Starter cluster in the same region as the API (`region: oregon` in `render.yaml`, so AWS Oregon), run `CREATE DATABASE interlock;` in its SQL editor, and copy the connection string as `mysql://USER:PASSWORD@HOST:4000/interlock`. TLS switches on by itself for `*.tidbcloud.com`, and the API applies its migrations at startup.
 2. **API (Render).** New → Blueprint → this repository. `render.yaml` defines the `interlock-api` web service. Enter `DATABASE_URL` from step 1 when asked; `CORS_ORIGIN` can wait for step 4. Check that `https://<service>.onrender.com/api/health` answers with `"store": "mysql"`.
 3. **Console (Netlify).** Add new site → import this repository; `netlify.toml` builds `frontend/`. Before the first deploy, set the site's environment variable `VITE_API_URL` to the Render URL. Vite bakes it into the build, so changing it later needs a redeploy.
 4. **Lock CORS.** Set `CORS_ORIGIN` on Render to the Netlify URL, for example `https://interlock-console.netlify.app`.
@@ -293,14 +294,14 @@ Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yel
 - [x] Live updates over Server-Sent Events (snapshot on connect, then per commit, with a 15 s ping)
 - [x] API docs: OpenAPI 3.1 at `/api/openapi.json`, Swagger UI at `/api/docs`, `api.http`
 - [x] Operator console: desired vs actual signals per approach, queues, mode and controller status; traffic, operator and PLC panels; the one-click concurrent stress test; filtered audit log; switching between and creating junctions; busy and disabled states; offline and rejection banners; automatic reconnect
-- [x] Backend tests: 200, covering unit, concurrency, recovery and HTTP (every endpoint, malformed payloads, SSE, the five-input concurrent stress case over HTTP, store outage → 503), plus a seeded randomized safety test with random restarts (40 seeds by default; 1,000 × 600 steps passes)
-- [x] Console tests: 38, covering the reducer's merge rules (stale snapshots, reconnects, polls versus the stream), the stress-test plan, the junction form validation and the id helpers
+- [x] Backend tests: 206, covering unit, concurrency, recovery and HTTP (every endpoint, malformed payloads, SSE, the five-input concurrent stress case over HTTP, store outage or dropped connection → 503), plus a seeded randomized safety test with random restarts (40 seeds by default; 1,000 × 600 steps passes)
+- [x] Console tests: 40, covering the reducer's merge rules (stale snapshots, reconnects, polls versus the stream, junctions that disappear), the stress-test plan, the junction form validation and the id helpers
 - [x] Deployment config: `render.yaml` and `netlify.toml`
 
 **Partial or not yet verified**
 
-- [ ] MySQL integration run: the store contract and the kill-and-restart test exist in `tests/integration/` but haven't yet been run against a live MySQL or TiDB. Every other test runs on the in-memory store, which implements the same contract.
-- [ ] Deployment: the config is ready but nothing is deployed yet. It needs the TiDB Cloud, Render and Netlify accounts; see [Deployment](#deployment).
+- [ ] MySQL integration run: the store contract and the kill-and-restart test exist in `tests/integration/` but haven't yet been run against a live MySQL or TiDB. Every other test runs on the in-memory store, which implements the same contract. They run as soon as `TEST_DATABASE_URL` is set (in the shell or `backend/.env`); [DEPLOY.md](DEPLOY.md) step 1b runs them against the TiDB cluster.
+- [ ] Deployment: the config is ready, and the production build was checked locally (Node 22, the console on a separate origin with CORS locked down), but nothing is deployed yet. It needs the TiDB Cloud, Render and Netlify accounts; see [DEPLOY.md](DEPLOY.md).
 - [ ] Console UI tests: the logic has unit tests, but the components were checked by hand in a browser (desktop, and 390 px wide for mobile), including the backend going down and coming back. There are no automated UI tests.
 
 **What I'd build next**
