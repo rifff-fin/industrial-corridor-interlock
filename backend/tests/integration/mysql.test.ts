@@ -1,5 +1,5 @@
 import mysql, { type Pool } from 'mysql2/promise';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DIRECTIONS, label, queueCounts, type TelemetryEvent } from '../../src/domain/index.js';
 import { InterlockEngine } from '../../src/engine/index.js';
 import { SimulatedPlc } from '../../src/controller/simulated-plc.js';
@@ -21,6 +21,10 @@ function sameDatabase(a: string, b: string): boolean {
 if (url && process.env.DATABASE_URL && sameDatabase(url, process.env.DATABASE_URL)) {
   throw new Error('TEST_DATABASE_URL points at the same database as DATABASE_URL; the tests would wipe it. Use a separate database such as interlock_test.');
 }
+
+// A cloud database in another region makes each transaction take a second or more,
+// so these tests get far more time than the in-memory ones.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 async function ensureDatabase(dbUrl: string): Promise<void> {
   const { database, ...server } = connectionOptions({ url: dbUrl });
@@ -82,15 +86,20 @@ describe.skipIf(!url)('MySQL persistence', () => {
       timestamp: Date.now(),
     });
     const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // Wait for a state instead of a fixed time: with a distant database every commit is slow.
+    const settle = async (ok: () => boolean, timeoutMs: number) => {
+      const deadline = Date.now() + timeoutMs;
+      while (!ok() && Date.now() < deadline) await sleep(50);
+    };
 
     // process 1
     const plc1 = new SimulatedPlc({ latencyMs: 50 });
     const engine1 = new InterlockEngine({ store: new MysqlStore(pool), controller: plc1 });
     plc1.connect((id, fb) => engine1.feedback(id, fb));
     await engine1.createJunction({ id: 'junction-a' });
-    await sleep(2_300);
     await engine1.ingest(event('m1', 'car-1', 'NORTH', 'EMPLOYEE_VEHICLE'));
-    await sleep(300);
+    // the resync to ALL_RED and its 2 s hold run first, then NS is served
+    await settle(() => label(engine1.get('junction-a').state.actual) === 'GREEN(NS)', 20_000);
     expect(label(engine1.get('junction-a').state.actual)).toBe('GREEN(NS)');
 
     plc1.configure('junction-a', { autoAck: false });
@@ -112,7 +121,8 @@ describe.skipIf(!url)('MySQL persistence', () => {
       expect(j.state.mode).toBe('EMERGENCY');
       expect(queueCounts(j.state, DIRECTIONS)).toMatchObject({ NORTH: 1, EAST: 1 });
 
-      await sleep(8_000);
+      // the resent YELLOW(NS) runs its 5 s, then ALL_RED its 2 s, then the emergency gets EW
+      await settle(() => label(engine2.get('junction-a').state.actual) === 'GREEN(EW)', 30_000);
       expect(label(j.state.actual)).toBe('GREEN(EW)');
       engine2.stop();
       plc2.stop();
@@ -124,5 +134,5 @@ describe.skipIf(!url)('MySQL persistence', () => {
     } finally {
       await pool2.end();
     }
-  }, 30_000);
+  }, 90_000);
 });
