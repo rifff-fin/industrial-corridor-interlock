@@ -310,11 +310,12 @@ Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yel
 - [x] Backend tests: 206, covering unit, concurrency, recovery and HTTP (every endpoint, malformed payloads, SSE, the five-input concurrent stress case over HTTP, store outage or dropped connection → 503), plus a seeded randomized safety test with random restarts (40 seeds by default; 1,000 × 600 steps passes)
 - [x] MySQL integration tests: 10 more, run against TiDB Cloud (AWS Oregon) when `TEST_DATABASE_URL` is set in the shell or `backend/.env`. They cover the store contract, migrations, the database refusing a negative queue count, and a hard kill with a command in flight followed by a restart on a fresh connection pool. All 10 pass.
 - [x] Console tests: 40, covering the reducer's merge rules (stale snapshots, reconnects, polls versus the stream, junctions that disappear), the stress-test plan, the junction form validation and the id helpers
-- [x] Deployment config: `render.yaml` and `netlify.toml`
+- [x] Deployed and live (links at the top): the console on Netlify, the API on Render, MySQL on TiDB Cloud (AWS Oregon, the same region as the API), CORS limited to the console's origin, and an UptimeRobot monitor keeping the API awake. Checked after the deploy: `/api/health` reports the MySQL store, the SSE stream and its pings pass through Render's proxy, other origins are refused, bad requests get 400/404, and the console goes live with no browser errors on desktop and mobile.
 
-**Partial or not yet verified**
+**Not automated**
 
-- [ ] Deployment: the config is ready, and the production build was checked locally (Node 22, the console on a separate origin with CORS locked down), but nothing is deployed yet. It needs the TiDB Cloud, Render and Netlify accounts; see [Deployment](#deployment).
+Every item in the brief is done. One part is checked by hand instead of by automated tests:
+
 - [ ] Console UI tests: the logic has unit tests, but the components were checked by hand in a browser (desktop, and 390 px wide for mobile), including the backend going down and coming back. There are no automated UI tests.
 
 **What I'd build next**
