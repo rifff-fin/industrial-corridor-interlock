@@ -1038,3 +1038,89 @@ select:disabled {
 .nowrap {
   white-space: nowrap;
 }
+
+/* ---------------------------------------------------------------- new junction dialog */
+
+.dialog {
+  width: min(580px, calc(100vw - 24px));
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgba(20, 24, 28, 0.55);
+}
+
+.dialog-body {
+  padding: 12px;
+}
+
+.dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line-2);
+  background: #dcdfe1;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.form-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+  .form-grid,
+  .form-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.approaches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 0;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--line-2);
+}
+
+.approaches legend {
+  padding: 0 4px;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.approaches .field-error {
+  flex-basis: 100%;
+}
+
+.field-error {
+  color: var(--alarm);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.field.has-error input {
+  border-color: var(--alarm);
+}
+
+.form-banner {
+  margin-top: 10px;
+  border: 1px solid var(--warn-line);
+  border-left-width: 6px;
+}
+
+.empty .btn {
+  margin-top: 10px;
+}
