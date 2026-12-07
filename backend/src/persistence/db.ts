@@ -20,6 +20,9 @@ export function connectionOptions({ url, ssl, connectionLimit = 10 }: DbSettings
     database: decodeURIComponent(parsed.pathname.replace(/^\//, '')) || undefined,
     connectionLimit,
     waitForConnections: true,
+    // Keeps idle pooled connections from being silently dropped (TiDB Cloud recommends it).
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10_000,
     supportBigNumbers: true,
     timezone: 'Z',
     ...(useSsl ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } } : {}),
