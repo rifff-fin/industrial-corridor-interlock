@@ -169,12 +169,13 @@ describe('telemetry ingestion', () => {
     expect(res.body.code).toBe('INVALID_DIRECTION');
   });
 
-  it('answers 503 when the database is unreachable', async () => {
+  // ECONNRESET: a pooled connection that the server or a NAT dropped while it sat idle
+  it.each(['ECONNREFUSED', 'ECONNRESET'])('answers 503 when the database is unreachable (%s)', async (code) => {
     rt.stop();
     class DownStore extends MemoryStore {
       down = false;
       override async commit(c: Commit): Promise<void> {
-        if (this.down) throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+        if (this.down) throw Object.assign(new Error(`database ${code}`), { code });
         return super.commit(c);
       }
     }

@@ -35,7 +35,15 @@ export function outcomeStatus(outcome: Outcome): number {
   return statusForCode(outcome.code);
 }
 
-const UNAVAILABLE = new Set(['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ER_CON_COUNT_ERROR']);
+const UNAVAILABLE = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET', // a pooled connection dropped by the server or a NAT while idle
+  'EPIPE',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'PROTOCOL_CONNECTION_LOST',
+  'ER_CON_COUNT_ERROR',
+]);
 
 export const notFound: RequestHandler = (req, _res, next) => {
   next(new HttpError(404, 'ROUTE_NOT_FOUND', `no route for ${req.method} ${req.path}`));
