@@ -330,13 +330,27 @@ Every item in the brief is done. One part is checked by hand instead of by autom
 
 ## 6. AI / tool usage
 
-I built this with **Claude Code**, Anthropic's AI coding agent (model: Claude Opus 5.5), working in this repository under my direction.
+**How I worked**
 
-| | What they did |
+1. **Research first.** Before writing any code I talked the brief through with **Gemini** and searched Google a lot, to understand the problem and compare the options.
+2. **Stack and architecture.** From that I chose the stack and the architecture to follow: a REST API on MySQL, an operator console in the browser, the four layers the brief asks for kept separate (transport, domain engine, persistence, controller adapter), and free hosting on Netlify, Render and TiDB Cloud.
+3. **Four steps.** I split the build into four steps and started each one only after the previous one was finished and checked:
+   1. the domain engine (state machine, scheduler, safety rules)
+   2. persistence, the controller simulator and crash recovery
+   3. the REST API, the live stream and the API docs
+   4. the operator console and this README
+4. **Tested before pushing.** Before the work went to GitHub I tested it myself: the backend and the console running locally, both test suites, and the MySQL integration tests against TiDB Cloud, checking each step against the brief.
+5. **Deployment.** I set up TiDB Cloud, Render and Netlify, and the UptimeRobot monitor that keeps the API awake.
+
+**AI tools and what they were used for**
+
+| Tool | Used for |
 |---|---|
-| Me | Chose REST and MySQL, and the hosting (Netlify, Render, TiDB Cloud). Split the work into four steps and gave the go-ahead for each one. Set the constraints: nothing hardcoded to Junction A, a plain control-panel look for the console, small single-purpose commits. |
-| Claude Code | Proposed the architecture (a pure `decide()` core, per-junction actors, optimistic versioning, absolute deadlines) and the policies in sections 2–4. Wrote the backend, the console, the tests, the OpenAPI document, `api.http` and this README. Ran the tests and type checks, and drove the console in a headless browser to check the stress test, the offline banners and the mobile layout. Searched the web for current facts, such as which free MySQL hosts still exist. Made the commits under my name. |
+| Gemini | Talking through the brief and the options before I started |
+| Claude Code (Anthropic's AI coding agent, model Claude Opus 5.5) | Worked in this repository under my direction, one step at a time. Proposed the detailed design within that architecture (a pure `decide()` core, per-junction actors, optimistic versioning, absolute deadlines) and the policies in sections 2–4. Wrote the backend, the console, the tests, the OpenAPI document, `api.http` and this README. Ran the tests and type checks, and drove the console in a headless browser to check the stress test, the offline banners and the mobile layout. Looked up current facts on the web, such as which free MySQL hosts still exist. Made the commits under my name. |
+
+I set the constraints throughout: nothing hardcoded to Junction A, a plain control-panel look for the console, and small single-purpose commits.
 
 **How the output was checked.** The safety rules are enforced by tests, not only by reading the code. In the seeded randomized test, any illegal command throws and fails the run, and every confirmed transition is checked for legality and for full yellow and all-red times, including across random restarts. Every endpoint has HTTP tests, and the concurrent stress case runs both as a test and from the console.
 
-**Other tools:** TypeScript, Vitest, supertest, zod, Swagger UI, and Docker Compose for a local MySQL.
+**Other tools:** Google search, TypeScript, Vitest, supertest, zod, Swagger UI, Docker Compose for a local MySQL, and UptimeRobot.
