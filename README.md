@@ -19,7 +19,6 @@ frontend/           operator console (React + Vite)
 render.yaml         Render blueprint for the API
 netlify.toml        Netlify build settings for the console
 docker-compose.yml  optional local MySQL 8.4
-DEPLOY.md           step-by-step deployment guide
 ```
 
 **Backend**
@@ -124,7 +123,7 @@ React 19 and Vite, with no UI or state library. Everything the server sends goes
 
 ## Deployment
 
-Three free tiers: TiDB Cloud for MySQL, Render for the API, Netlify for the console. Credentials go into each service's dashboard and are never committed. **[DEPLOY.md](DEPLOY.md) walks through every click**, with checks and troubleshooting; the short version follows.
+Three free tiers: TiDB Cloud for MySQL, Render for the API, Netlify for the console. Credentials go into each service's dashboard and are never committed.
 
 1. **Database (TiDB Cloud).** Create a free Starter cluster in the same region as the API (`region: oregon` in `render.yaml`, so AWS Oregon), run `CREATE DATABASE interlock;` in its SQL editor, and copy the connection string as `mysql://USER:PASSWORD@HOST:4000/interlock`. TLS switches on by itself for `*.tidbcloud.com`, and the API applies its migrations at startup.
 2. **API (Render).** New → Blueprint → this repository. `render.yaml` defines the `interlock-api` web service. Enter `DATABASE_URL` from step 1 when asked; `CORS_ORIGIN` can wait for step 4. Check that `https://<service>.onrender.com/api/health` answers with `"store": "mysql"`.
@@ -301,7 +300,7 @@ Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yel
 
 **Partial or not yet verified**
 
-- [ ] Deployment: the config is ready, and the production build was checked locally (Node 22, the console on a separate origin with CORS locked down), but nothing is deployed yet. It needs the TiDB Cloud, Render and Netlify accounts; see [DEPLOY.md](DEPLOY.md).
+- [ ] Deployment: the config is ready, and the production build was checked locally (Node 22, the console on a separate origin with CORS locked down), but nothing is deployed yet. It needs the TiDB Cloud, Render and Netlify accounts; see [Deployment](#deployment).
 - [ ] Console UI tests: the logic has unit tests, but the components were checked by hand in a browser (desktop, and 390 px wide for mobile), including the backend going down and coming back. There are no automated UI tests.
 
 **What I'd build next**
