@@ -906,3 +906,53 @@ select:disabled {
   border-left: 3px solid var(--ink-3);
   background: #dfe2e4;
 }
+
+/* ---------------------------------------------------------------- stress test */
+
+.stress-intro {
+  margin: 0 0 8px;
+}
+
+.hint-error {
+  color: var(--alarm);
+}
+
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.checks li {
+  padding: 2px 0;
+}
+
+.checks .mono {
+  display: inline-block;
+  width: 40px;
+  font-weight: 700;
+}
+
+.checks .is-bad {
+  color: var(--alarm);
+}
+
+.trail {
+  max-height: 220px;
+  margin: 0;
+  padding: 4px 6px 4px 28px;
+  overflow-y: auto;
+  border: 1px solid var(--line-2);
+  background: var(--field);
+  font-size: 11px;
+}
+
+.trail li {
+  padding: 1px 0;
+}
+
+.trail-msg {
+  color: var(--ink-2);
+  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+}

@@ -4,6 +4,7 @@ import { ControllerPanel } from './components/ControllerPanel';
 import { Intersection } from './components/Intersection';
 import { OperatorPanel } from './components/OperatorPanel';
 import { StatePanel } from './components/StatePanel';
+import { StressTest } from './components/StressTest';
 import { TopBar } from './components/TopBar';
 import { TrafficPanel } from './components/TrafficPanel';
 import { WaitingPanel } from './components/WaitingPanel';
@@ -39,6 +40,7 @@ function Console() {
             </div>
           </div>
           <div className="area-controls">
+            <StressTest junction={junction} />
             <TrafficPanel junction={junction} />
             <OperatorPanel junction={junction} />
             <ControllerPanel junction={junction} />
