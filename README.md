@@ -265,7 +265,7 @@ On boot every junction is loaded and gets a `RESTORE` input before anything else
 
 After `RESTORE`, each controller is asked for a status report. If the field disagrees with the stored `actual` (for example, a PLC that dropped into its own all-red fallback during a long outage), the report path raises `STATE_DIVERGENCE` and the junction goes DEGRADED. The stored state is never assumed to be the truth once the field says otherwise.
 
-Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yellow, queues/mode/audit/event ids surviving, status check) and `tests/integration/mysql.test.ts` (the same against real MySQL with a fresh connection pool). The randomized safety test also restarts the engine at random points.
+Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yellow, queues/mode/audit/event ids surviving, status check) and `tests/integration/mysql.test.ts` (the same against TiDB Cloud with a fresh connection pool, passing). The randomized safety test also restarts the engine at random points.
 
 ## 4. Assumptions / questions / requirement issues
 
@@ -295,12 +295,12 @@ Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yel
 - [x] API docs: OpenAPI 3.1 at `/api/openapi.json`, Swagger UI at `/api/docs`, `api.http`
 - [x] Operator console: desired vs actual signals per approach, queues, mode and controller status; traffic, operator and PLC panels; the one-click concurrent stress test; filtered audit log; switching between and creating junctions; busy and disabled states; offline and rejection banners; automatic reconnect
 - [x] Backend tests: 206, covering unit, concurrency, recovery and HTTP (every endpoint, malformed payloads, SSE, the five-input concurrent stress case over HTTP, store outage or dropped connection → 503), plus a seeded randomized safety test with random restarts (40 seeds by default; 1,000 × 600 steps passes)
+- [x] MySQL integration tests: 10 more, run against TiDB Cloud (AWS Oregon) when `TEST_DATABASE_URL` is set in the shell or `backend/.env`. They cover the store contract, migrations, the database refusing a negative queue count, and a hard kill with a command in flight followed by a restart on a fresh connection pool. All 10 pass.
 - [x] Console tests: 40, covering the reducer's merge rules (stale snapshots, reconnects, polls versus the stream, junctions that disappear), the stress-test plan, the junction form validation and the id helpers
 - [x] Deployment config: `render.yaml` and `netlify.toml`
 
 **Partial or not yet verified**
 
-- [ ] MySQL integration run: the store contract and the kill-and-restart test exist in `tests/integration/` but haven't yet been run against a live MySQL or TiDB. Every other test runs on the in-memory store, which implements the same contract. They run as soon as `TEST_DATABASE_URL` is set (in the shell or `backend/.env`); [DEPLOY.md](DEPLOY.md) step 1b runs them against the TiDB cluster.
 - [ ] Deployment: the config is ready, and the production build was checked locally (Node 22, the console on a separate origin with CORS locked down), but nothing is deployed yet. It needs the TiDB Cloud, Render and Netlify accounts; see [DEPLOY.md](DEPLOY.md).
 - [ ] Console UI tests: the logic has unit tests, but the components were checked by hand in a browser (desktop, and 390 px wide for mobile), including the backend going down and coming back. There are no automated UI tests.
 
