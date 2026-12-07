@@ -50,7 +50,7 @@ export function Banners() {
       key: 'emergency',
       level: 'warn',
       title: 'Emergency preemption',
-      text: `${j.emergency.vehicle_id} approaching from ${j.emergency.direction}; ${j.emergency.phase} gets green after clearance. Manual requests are refused until it has cleared.`,
+      text: `${j.emergency.vehicle_id} approaching from ${j.emergency.direction}; ${j.emergency.phase} gets green after clearance. Manual requests are refused until it has cleared; clear it from the waiting list once it is through.`,
     });
   }
 
