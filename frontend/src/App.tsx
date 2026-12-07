@@ -1,3 +1,4 @@
+import { AuditLog } from './components/AuditLog';
 import { Banners } from './components/Banners';
 import { BootScreen } from './components/BootScreen';
 import { ControllerPanel } from './components/ControllerPanel';
@@ -45,7 +46,9 @@ function Console() {
             <OperatorPanel junction={junction} />
             <ControllerPanel junction={junction} />
           </div>
-          <div className="area-audit" />
+          <div className="area-audit">
+            <AuditLog junction={junction} />
+          </div>
         </main>
       )}
     </div>

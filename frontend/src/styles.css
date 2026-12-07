@@ -344,9 +344,10 @@ body {
   gap: 8px;
   padding: 8px;
   grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     'view controls'
-    'audit audit';
+    'audit controls';
   align-items: start;
 }
 
@@ -955,4 +956,85 @@ select:disabled {
 .trail-msg {
   color: var(--ink-2);
   font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ---------------------------------------------------------------- audit log */
+
+.audit-filters {
+  margin-bottom: 8px;
+}
+
+.audit-filters .field.grow {
+  flex: 1 1 200px;
+}
+
+.audit-filters .check {
+  align-self: center;
+  margin-top: 12px;
+}
+
+.audit-scroll {
+  max-height: 560px;
+  overflow: auto;
+  border: 1px solid var(--line-2);
+}
+
+.audit-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.audit-row {
+  cursor: pointer;
+}
+
+.audit-row:hover td {
+  background: #dde0e2 !important;
+}
+
+.audit-row td:first-child {
+  box-shadow: inset 3px 0 0 transparent;
+}
+
+.audit-row.sev-alarm td:first-child {
+  box-shadow: inset 3px 0 0 var(--alarm);
+}
+
+.audit-row.sev-alarm .audit-type {
+  color: var(--alarm);
+  font-weight: 700;
+}
+
+.audit-row.sev-warn td:first-child {
+  box-shadow: inset 3px 0 0 var(--warn-line);
+}
+
+.audit-row.sev-warn .audit-type {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.audit-row.sev-notice .audit-type {
+  color: var(--notice);
+  font-weight: 700;
+}
+
+.audit-detail pre {
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--ink-3);
+  background: var(--field);
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.audit-footer {
+  align-items: center;
+  margin-top: 6px;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
