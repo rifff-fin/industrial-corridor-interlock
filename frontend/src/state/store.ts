@@ -74,8 +74,13 @@ export const initialState: ConsoleState = {
 export function reducer(state: ConsoleState, action: Action): ConsoleState {
   switch (action.type) {
     case 'BOOT_OK': {
+      // The list is re-polled. For junctions without a stream it is the only source, so it wins;
+      // the selected junction has the live stream, so a poll response must not roll it back.
+      const firstLoad = state.boot !== 'ready';
       let next: ConsoleState = { ...state, boot: 'ready', bootError: null };
-      for (const view of action.junctions) next = mergeView(next, view, true, action.at);
+      for (const view of action.junctions) {
+        next = mergeView(next, view, firstLoad || view.id !== state.selected, action.at);
+      }
       if (!next.selected || !next.junctions[next.selected]) next = { ...next, selected: next.order[0] ?? null };
       return next;
     }

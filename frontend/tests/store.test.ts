@@ -57,6 +57,16 @@ describe('snapshot merging', () => {
     expect(s.junctions['junction-a']?.mode).toBe('AUTOMATIC');
   });
 
+  it('does not let a list poll roll back the streamed junction, but updates the others', () => {
+    const two = run([{ type: 'BOOT_OK', junctions: [view({ version: 5 }), view({ id: 'junction-b', version: 9 })], at: T }]);
+    const s = run(
+      [{ type: 'BOOT_OK', junctions: [view({ version: 3 }), view({ id: 'junction-b', version: 2, mode: 'DEGRADED' })], at: T }],
+      two,
+    );
+    expect(s.junctions['junction-a']?.version).toBe(5);
+    expect(s.junctions['junction-b']?.mode).toBe('DEGRADED');
+  });
+
   it('takes newer versions', () => {
     const s = run([{ type: 'SNAPSHOT', view: view({ version: 6, mode: 'EMERGENCY' }), fresh: false, at: T }], booted);
     expect(s.junctions['junction-a']?.mode).toBe('EMERGENCY');
