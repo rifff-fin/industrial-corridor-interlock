@@ -1124,3 +1124,14 @@ select:disabled {
 .empty .btn {
   margin-top: 10px;
 }
+
+@media (max-width: 560px) {
+  .banner {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+
+  .banner-title {
+    flex: 1 1 calc(100% - 30px);
+  }
+}
