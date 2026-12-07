@@ -13,6 +13,8 @@ Backend and operator console for a signal interlock that manages shared factory 
 | Health check | https://interlock-api.onrender.com/api/health |
 | Source | https://github.com/rifff-fin/industrial-corridor-interlock |
 
+The API runs on Render's free tier, which normally sleeps after 15 minutes without traffic. An UptimeRobot monitor requests `/api/health` every 5 minutes, so the API stays awake and the console connects straight away.
+
 ```
 backend/
   src/domain/       state machine, scheduler and safety rules: plain TypeScript, no I/O
@@ -140,8 +142,9 @@ Live at the addresses at the top of this file. Three free tiers: TiDB Cloud for 
 2. **API (Render).** New → Blueprint → this repository. `render.yaml` defines the `interlock-api` web service. Enter `DATABASE_URL` from step 1 when asked; `CORS_ORIGIN` can wait for step 4. Check that `https://<service>.onrender.com/api/health` answers with `"store": "mysql"`.
 3. **Console (Netlify).** Add new site → import this repository; `netlify.toml` builds `frontend/`. Before the first deploy, set the site's environment variable `VITE_API_URL` to the Render URL. Vite bakes it into the build, so changing it later needs a redeploy.
 4. **Lock CORS.** Set `CORS_ORIGIN` on Render to the Netlify URL, here `https://interlockconsole.netlify.app`.
+5. **Keep the API awake.** A free UptimeRobot HTTP monitor requests `https://interlock-api.onrender.com/api/health` every 5 minutes. `/api/health` only reads memory, so the pings never touch the database.
 
-The API keeps timers and SSE streams open, so it runs as a long-lived web service rather than serverless functions, and as a single instance (see [assumptions](#4-assumptions--questions--requirement-issues)). A free Render service sleeps after 15 minutes without traffic and takes about a minute to wake up. In the meantime the console shows its boot screen and connects when the API answers. Each wake-up is a real restart, so the audit log gains an `ENGINE_RESTARTED` entry and the recovery path in [section 3](#3-crash-recovery-protocol) runs.
+The API keeps timers and SSE streams open, so it runs as a long-lived web service rather than serverless functions, and as a single instance (see [assumptions](#4-assumptions--questions--requirement-issues)). On its own, a free Render service sleeps after 15 minutes without traffic and takes about a minute to wake up; the UptimeRobot monitor keeps it from ever going idle that long. Keeping one service awake all month uses about 744 of the 750 free instance hours Render gives an account. If Render restarts the instance anyway (maintenance or a redeploy), the console shows its boot screen until the API answers, the audit log gains an `ENGINE_RESTARTED` entry, and the recovery path in [section 3](#3-crash-recovery-protocol) runs.
 
 ## 1. Architecture & concurrency strategy
 
