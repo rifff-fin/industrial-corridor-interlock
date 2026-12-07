@@ -14,8 +14,11 @@ import type {
 
 export const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
-/** Where the API lives, for messages ("cannot reach ..."). */
-export const apiLabel = API_BASE || (typeof location === 'undefined' ? '' : location.origin);
+/** True in `npm run dev` without VITE_API_URL: Vite forwards /api to the local backend (see vite.config.ts). */
+export const usesDevProxy = import.meta.env.DEV && !API_BASE;
+
+/** Where the API lives, for messages ("cannot reach ..."). Through the dev proxy that is the backend, not this page. */
+export const apiLabel = API_BASE || (usesDevProxy ? 'http://localhost:8080' : typeof location === 'undefined' ? '' : location.origin);
 
 const REQUEST_TIMEOUT_MS = 20_000;
 

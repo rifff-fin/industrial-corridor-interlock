@@ -1,4 +1,4 @@
-import { apiLabel } from '../api/client';
+import { apiLabel, usesDevProxy } from '../api/client';
 import { useConsole } from '../state/ConsoleProvider';
 
 export function BootScreen() {
@@ -17,8 +17,15 @@ export function BootScreen() {
           <>
             <p className="mono boot-error">{state.bootError}</p>
             <p>
-              Retrying every 5 s (attempt {state.bootAttempts}). A free-tier backend that has been idle can take
-              about a minute to wake up.
+              Retrying every 5 s (attempt {state.bootAttempts}).{' '}
+              {usesDevProxy ? (
+                <>
+                  Is the backend running? Start it in a second terminal with{' '}
+                  <span className="mono">cd backend &amp;&amp; npm run dev</span>; this screen connects by itself.
+                </>
+              ) : (
+                'A free-tier backend that has been idle can take about a minute to wake up.'
+              )}
             </p>
           </>
         )}

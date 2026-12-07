@@ -8,6 +8,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      // the boot screen names this address when the backend is not running (src/api/client.ts)
       '/api': { target: 'http://localhost:8080', changeOrigin: true },
     },
   },
