@@ -1,0 +1,20 @@
+# Render Blueprint for the API (Dashboard -> New -> Blueprint, pick this repo).
+# The backend needs a long-running process for its timers and SSE streams, so it runs as a web service.
+services:
+  - type: web
+    name: interlock-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # mysql://user:password@host:4000/interlock (TiDB Cloud) - entered in the dashboard, never committed
+      - key: DATABASE_URL
+        sync: false
+      # the Netlify URL of the console, e.g. https://interlock-console.netlify.app
+      - key: CORS_ORIGIN
+        sync: false
