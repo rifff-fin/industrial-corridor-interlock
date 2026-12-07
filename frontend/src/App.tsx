@@ -1,7 +1,9 @@
 import { Banners } from './components/Banners';
 import { BootScreen } from './components/BootScreen';
 import { Intersection } from './components/Intersection';
+import { StatePanel } from './components/StatePanel';
 import { TopBar } from './components/TopBar';
+import { WaitingPanel } from './components/WaitingPanel';
 import { ConsoleProvider, useConsole, useSelectedJunction } from './state/ConsoleProvider';
 
 export function App() {
@@ -28,7 +30,10 @@ function Console() {
         <main className="layout" key={junction.id}>
           <div className="area-view">
             <Intersection junction={junction} />
-            <div className="area-view-side" />
+            <div className="area-view-side">
+              <StatePanel junction={junction} />
+              <WaitingPanel junction={junction} />
+            </div>
           </div>
           <div className="area-controls" />
           <div className="area-audit" />

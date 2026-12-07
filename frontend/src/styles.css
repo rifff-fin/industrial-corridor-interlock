@@ -824,3 +824,49 @@ select:disabled {
   text-anchor: middle;
   fill: #d5d9dc;
 }
+
+/* ---------------------------------------------------------------- state and waiting panels */
+
+.kv {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.kv th {
+  width: 38%;
+  padding: 3px 8px 3px 0;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--ink-3);
+  font-weight: 600;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.kv td {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.kv .tag + .tag {
+  margin-left: 4px;
+}
+
+.fault-text {
+  color: var(--alarm);
+}
+
+.scroll-y {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.cell-action {
+  width: 1%;
+  text-align: right;
+}
+
+.table tr.is-emergency td {
+  background: var(--alarm-bg) !important;
+}
