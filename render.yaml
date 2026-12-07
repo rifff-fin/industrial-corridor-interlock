@@ -5,6 +5,9 @@ services:
     name: interlock-api
     runtime: node
     plan: free
+    # Every request runs a database transaction, so keep this in the same region as the TiDB cluster
+    # (oregon <-> AWS Oregon us-west-2, singapore <-> AWS Singapore ap-southeast-1, frankfurt, virginia).
+    region: oregon
     rootDir: backend
     buildCommand: npm ci && npm run build
     startCommand: npm start
