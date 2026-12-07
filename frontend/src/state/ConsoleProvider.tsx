@@ -55,9 +55,10 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const load = async () => {
       try {
+        const requestedAt = Date.now();
         const { junctions } = await api.listJunctions();
         if (cancelled) return;
-        dispatch({ type: 'BOOT_OK', junctions, at: Date.now() });
+        dispatch({ type: 'BOOT_OK', junctions, at: Date.now(), requestedAt });
         timer = setTimeout(load, LIST_POLL_MS);
       } catch (err) {
         if (cancelled) return;

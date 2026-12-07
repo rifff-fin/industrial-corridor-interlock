@@ -20,6 +20,8 @@ export interface ConsoleState {
   bootAttempts: number;
   junctions: Record<string, JunctionView>;
   order: string[];
+  /** Client time each junction's state last arrived, from any source. Guards the list poll's removals. */
+  seenAt: Record<string, number>;
   selected: string | null;
   link: LinkState;
   /** Client time the stream last confirmed the selected junction's state (snapshot or ping). */
@@ -38,7 +40,8 @@ export interface ConsoleState {
 }
 
 export type Action =
-  | { type: 'BOOT_OK'; junctions: JunctionView[]; at: number }
+  /** requestedAt: when the list request went out (defaults to `at`). */
+  | { type: 'BOOT_OK'; junctions: JunctionView[]; at: number; requestedAt?: number }
   | { type: 'BOOT_FAILED'; message: string }
   | { type: 'SELECT'; id: string }
   | { type: 'SNAPSHOT'; view: JunctionView; fresh: boolean; at: number }
@@ -60,6 +63,7 @@ export const initialState: ConsoleState = {
   bootAttempts: 0,
   junctions: {},
   order: [],
+  seenAt: {},
   selected: null,
   link: 'connecting',
   lastUpdateAt: null,
@@ -82,7 +86,26 @@ export function reducer(state: ConsoleState, action: Action): ConsoleState {
       for (const view of action.junctions) {
         next = mergeView(next, view, firstLoad || view.id !== state.selected, action.at);
       }
-      if (!next.selected || !next.junctions[next.selected]) next = { ...next, selected: next.order[0] ?? null };
+
+      // The list also says which junctions exist. One it leaves out is gone (for example after a
+      // restart on the in-memory store), unless its state arrived after this request went out:
+      // a junction created while the poll was in flight is newer than the list.
+      const listed = new Set(action.junctions.map((v) => v.id));
+      const requestedAt = action.requestedAt ?? action.at;
+      const gone = next.order.filter((id) => !listed.has(id) && (next.seenAt[id] ?? 0) < requestedAt);
+      if (gone.length) next = forget(next, gone);
+
+      if (!next.selected || !next.junctions[next.selected]) {
+        const fallback = next.order[0] ?? null;
+        const missing = state.selected;
+        next = { ...next, selected: fallback, link: 'connecting', lastUpdateAt: null };
+        if (missing) {
+          const known = state.junctions[missing];
+          const what = known ? `${known.name} (${missing})` : `"${missing}"`;
+          const instead = fallback ? ` Showing ${next.junctions[fallback]?.name ?? fallback} instead.` : '';
+          next = pushBanner(next, 'warn', 'Junction not found', `${what} does not exist on the server.${instead}`, action.at);
+        }
+      }
       return next;
     }
 
@@ -115,18 +138,8 @@ export function reducer(state: ConsoleState, action: Action): ConsoleState {
     case 'DEVICE':
       return { ...state, devices: { ...state.devices, [action.device.junction_id]: action.device } };
 
-    case 'BANNER': {
-      // the same message again just moves to the top instead of stacking up
-      const others = state.banners.filter((b) => !(b.title === action.title && b.text === action.text));
-      const banner: Banner = {
-        id: state.nextBannerId,
-        level: action.level,
-        title: action.title,
-        text: action.text,
-        at: action.at,
-      };
-      return { ...state, banners: [banner, ...others].slice(0, MAX_BANNERS), nextBannerId: state.nextBannerId + 1 };
-    }
+    case 'BANNER':
+      return pushBanner(state, action.level, action.title, action.text, action.at);
 
     case 'DISMISS':
       return { ...state, banners: state.banners.filter((b) => b.id !== action.id) };
@@ -160,17 +173,40 @@ export function reducer(state: ConsoleState, action: Action): ConsoleState {
  * always taken as-is: after a backend restart without a database the version counter starts over.
  */
 function mergeView(state: ConsoleState, view: JunctionView, fresh: boolean, at: number): ConsoleState {
+  // even an outdated snapshot proves the junction still exists
+  const seenAt = { ...state.seenAt, [view.id]: Math.max(at, state.seenAt[view.id] ?? 0) };
   const current = state.junctions[view.id];
-  if (current && !fresh && view.version < current.version) return state;
+  if (current && !fresh && view.version < current.version) return { ...state, seenAt };
 
   const isSelected = view.id === state.selected;
   return {
     ...state,
     junctions: { ...state.junctions, [view.id]: view },
     order: state.order.includes(view.id) ? state.order : [...state.order, view.id],
+    seenAt,
     lastUpdateAt: isSelected ? at : state.lastUpdateAt,
     skewMs: isSelected ? Date.parse(view.server_time) - at : state.skewMs,
   };
+}
+
+/** Drops junctions the server no longer has, with everything kept per junction. */
+function forget(state: ConsoleState, ids: string[]): ConsoleState {
+  const drop = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)));
+  return {
+    ...state,
+    junctions: drop(state.junctions),
+    order: state.order.filter((id) => !ids.includes(id)),
+    seenAt: drop(state.seenAt),
+    devices: drop(state.devices),
+    pendingArrivals: drop(state.pendingArrivals),
+  };
+}
+
+function pushBanner(state: ConsoleState, level: BannerLevel, title: string, text: string, at: number): ConsoleState {
+  // the same message again just moves to the top instead of stacking up
+  const others = state.banners.filter((b) => !(b.title === title && b.text === text));
+  const banner: Banner = { id: state.nextBannerId, level, title, text, at };
+  return { ...state, banners: [banner, ...others].slice(0, MAX_BANNERS), nextBannerId: state.nextBannerId + 1 };
 }
 
 export const isBusy = (state: ConsoleState, key: string) => (state.busy[key] ?? 0) > 0;

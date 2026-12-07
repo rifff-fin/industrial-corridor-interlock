@@ -21,12 +21,47 @@ describe('boot and selection', () => {
     expect(s.selected).toBe('junction-b');
   });
 
-  it('falls back to the first junction when the URL names an unknown one', () => {
+  it('falls back to the first junction when the URL names an unknown one, and says so', () => {
     const s = run([
       { type: 'SELECT', id: 'junction-z' },
       { type: 'BOOT_OK', junctions: [view()], at: T },
     ]);
     expect(s.selected).toBe('junction-a');
+    expect(s.banners[0]?.title).toBe('Junction not found');
+    expect(s.banners[0]?.text).toContain('"junction-z"');
+  });
+
+  it('drops a junction the server no longer lists and moves off it when it was selected', () => {
+    // e.g. the backend restarted on the in-memory store and only junction-a came back
+    const before = run([
+      { type: 'BOOT_OK', junctions: [view(), view({ id: 'junction-b', name: 'Junction B' })], at: T },
+      { type: 'SELECT', id: 'junction-b' },
+      { type: 'LINK', state: 'live' },
+      { type: 'DEVICE', device: { junction_id: 'junction-b' } as never },
+    ]);
+    const s = run([{ type: 'BOOT_OK', junctions: [view()], at: T + 20_000, requestedAt: T + 19_900 }], before);
+    expect(s.order).toEqual(['junction-a']);
+    expect(s.junctions['junction-b']).toBeUndefined();
+    expect(s.devices['junction-b']).toBeUndefined();
+    expect(s.selected).toBe('junction-a');
+    expect(s.link).toBe('connecting');
+    expect(s.banners[0]?.text).toBe('Junction B (junction-b) does not exist on the server. Showing Junction A instead.');
+  });
+
+  it('keeps a junction whose state arrived after the poll was sent', () => {
+    // created by this console while an older list request was still in flight
+    const booted = run([{ type: 'BOOT_OK', junctions: [view()], at: T }]);
+    const s = run(
+      [
+        { type: 'SNAPSHOT', view: view({ id: 'junction-b' }), fresh: true, at: T + 5_000 },
+        { type: 'SELECT', id: 'junction-b' },
+        { type: 'BOOT_OK', junctions: [view()], at: T + 5_100, requestedAt: T + 4_900 },
+      ],
+      booted,
+    );
+    expect(s.order).toEqual(['junction-a', 'junction-b']);
+    expect(s.selected).toBe('junction-b');
+    expect(s.banners).toEqual([]);
   });
 
   it('only shows the boot failure before the first successful load', () => {
