@@ -91,6 +91,10 @@ export function toError(status: number, body: unknown): ApiError {
     return new ApiError(status, b.code, String(b.message ?? b.code), [], b as unknown as Outcome);
   }
   const e = (b.error ?? {}) as { code?: string; message?: string; details?: { path: string; message: string }[] };
+  if (!e.code && status >= 502 && status <= 504) {
+    // a proxy or the hosting platform answered, not the API itself
+    return new ApiError(status, 'BACKEND_UNAVAILABLE', `The backend is down or still starting (HTTP ${status} from ${apiLabel})`);
+  }
   return new ApiError(status, e.code ?? `HTTP_${status}`, e.message ?? `Request failed with ${status}`, e.details ?? []);
 }
 
