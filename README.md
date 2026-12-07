@@ -11,9 +11,17 @@ backend/
   src/api/          REST routes, request validation, SSE live stream, OpenAPI document
   tests/            unit, concurrency, crash-recovery, HTTP and randomized safety tests
   api.http          example requests for every endpoint
+frontend/           operator console (React + Vite)
+  src/api/          REST client and the SSE stream with its reconnect logic
+  src/state/        one reducer for all server state, and the provider that feeds it
+  src/components/   intersection view, control panels, stress test, audit log, junction form
+  tests/            reducer, stress-test plan and form validation tests
+render.yaml         Render blueprint for the API
+netlify.toml        Netlify build settings for the console
+docker-compose.yml  optional local MySQL 8.4
 ```
 
-The operator console lands in a later commit. See [Implementation status](#5-implementation-status--next-steps).
+**Backend**
 
 ```bash
 cd backend
@@ -31,6 +39,16 @@ docker compose up -d                 # optional local MySQL 8.4 (from the repo r
 cp backend/.env.example backend/.env # set DATABASE_URL
 npm run migrate                      # in backend/
 TEST_DATABASE_URL=mysql://root:interlock@127.0.0.1:3306/interlock_test npm test   # adds the MySQL integration tests
+```
+
+**Operator console** (with the backend running on :8080)
+
+```bash
+cd frontend
+npm install
+npm run dev            # http://localhost:5173; Vite proxies /api to :8080, so no CORS setup is needed
+npm test               # 38 tests, no browser needed
+npm run build          # production build in dist/; set VITE_API_URL to the API's address first
 ```
 
 ## API
@@ -81,6 +99,27 @@ Errors that never reach the engine use `{ "error": { "code", "message", "details
 | `SEED_JUNCTION_A` | `true` | Create `junction-a` when the database has no junctions |
 | `CORS_ORIGIN` | any | Comma-separated list of allowed console origins |
 | `PLC_LATENCY_MS` | `150` | Simulated controller ACK latency |
+
+## Operator console
+
+React 19 and Vite, with no UI or state library. Everything the server sends goes through one reducer (`src/state/store.ts`), which is tested without a browser. The look is a plain control-room panel: grey, with colour reserved for signal lamps and alarms.
+
+| Area | What it does |
+|---|---|
+| Top bar | A tab per junction with its mode, `+ Junction`, the live-link indicator and the server clock. The selected junction is kept in the URL (`#/junction-b`). |
+| Intersection | Every approach has two signal heads: **CMD** is `desired_signals`, what the engine commanded; **FLD** is `actual_signals`, what the controller confirmed. A dashed amber frame marks an approach where they differ. Queued vehicles appear as chips by type; the centre shows the stage and the remaining clearance time. Missing arms (T-junctions) are drawn as "no approach". |
+| State | Mode, stage, controller status, the command in flight, the manual override holder and expiry, and each phase's score with the formula |
+| Waiting | Every waiting vehicle, with a button to send its `VEHICLE_CLEARED` |
+| Concurrent stress test | One click sends five requests in the same tick: a truck, an emergency on the other axis, a conflicting manual green, the emergency event again, and a stale controller ACK. It then shows each HTTP response, the order the engine processed them in (from the audit log), and PASS/FAIL checks: one duplicate rejected, the junction in EMERGENCY with no manual hold, the stale ACK ignored, no invariant violated. |
+| Traffic | Arrivals by vehicle type and approach, an emergency per approach, and five random arrivals at once |
+| Operator | Manual green and return to automatic. When a button is disabled, the reason is shown next to it (emergency active, junction faulted, controller offline, …). |
+| Controller (PLC) | ACK, NACK, go OFFLINE, delayed ACK, auto-ACK on/off, ACK latency |
+| Audit log | Filters by event type, direction and mode, applied on the server. Live refresh, older pages, expandable row data. |
+| New junction | A form with the same limits the API enforces; the API's 409/422 answers appear inline |
+
+**Live updates.** The console keeps an SSE stream open for the selected junction and polls the junction list every 10 s. Every snapshot carries the junction's version, so an older one never overwrites a newer one, and a poll can't roll back what the stream already delivered.
+
+**Loading, busy and error states.** Buttons show their own busy state and are disabled while their request is in flight. A new arrival appears as a faded chip until the engine confirms it. A rejected command shows the engine's reason in a banner, for example `409 MANUAL_CONFLICT: op-shift-a holds a manual override for EW (41s left)`. If the backend is unreachable at load, a boot screen keeps retrying. If the stream goes quiet for 35 s (the backend pings every 15 s) or a poll fails, the intersection is greyed out, an alarm banner says how old the shown state is, and the console reconnects with backoff. It returns to live on its own once the backend is back.
 
 ## 1. Architecture & concurrency strategy
 
