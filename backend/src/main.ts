@@ -37,7 +37,8 @@ if (runtime.engine.list().length === 0 && envFlag('SEED_JUNCTION_A') !== false) 
   await runtime.engine.createJunction({ id: 'junction-a', name: 'Junction A' });
 }
 
-const corsOrigins = process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()).filter(Boolean);
+// Browsers send the origin without a trailing slash, so one pasted from the address bar would never match.
+const corsOrigins = process.env.CORS_ORIGIN?.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
 const app = createApp(runtime, { corsOrigins, log });
 const server = app.listen(port, () => {
   const count = runtime.engine.list().length;
