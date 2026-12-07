@@ -870,3 +870,39 @@ select:disabled {
 .table tr.is-emergency td {
   background: var(--alarm-bg) !important;
 }
+
+/* ---------------------------------------------------------------- control panels */
+
+.input-short {
+  width: 84px;
+}
+
+.row-gap {
+  margin-top: 6px;
+}
+
+.hint-blocked {
+  color: var(--warn);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.holder {
+  margin-top: 10px;
+  padding: 5px 8px;
+  border: 1px solid var(--line-2);
+  background: var(--field);
+  font-size: 12px;
+}
+
+.result-line {
+  margin: 6px 0 0;
+  padding: 4px 6px;
+  border-left: 3px solid var(--ink-3);
+  background: #dfe2e4;
+}

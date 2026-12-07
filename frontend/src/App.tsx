@@ -3,6 +3,7 @@ import { BootScreen } from './components/BootScreen';
 import { Intersection } from './components/Intersection';
 import { StatePanel } from './components/StatePanel';
 import { TopBar } from './components/TopBar';
+import { TrafficPanel } from './components/TrafficPanel';
 import { WaitingPanel } from './components/WaitingPanel';
 import { ConsoleProvider, useConsole, useSelectedJunction } from './state/ConsoleProvider';
 
@@ -35,7 +36,9 @@ function Console() {
               <WaitingPanel junction={junction} />
             </div>
           </div>
-          <div className="area-controls" />
+          <div className="area-controls">
+            <TrafficPanel junction={junction} />
+          </div>
           <div className="area-audit" />
         </main>
       )}
