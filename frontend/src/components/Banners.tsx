@@ -1,7 +1,7 @@
 import { apiLabel } from '../api/client';
 import { seconds, useNow } from '../lib/time';
 import { useConsole, useSelectedJunction } from '../state/ConsoleProvider';
-import type { BannerLevel } from '../state/store';
+import { isStale, type BannerLevel } from '../state/store';
 
 interface Item {
   key: string;
@@ -21,13 +21,14 @@ export function Banners() {
   const now = useNow(1_000);
   const items: Item[] = [];
 
-  if (state.boot === 'ready' && (state.link === 'down' || state.link === 'reconnecting')) {
+  if (state.boot === 'ready' && isStale(state) && (state.link !== 'connecting' || state.bootError !== null)) {
+    const offline = state.link === 'down' || state.bootError !== null;
     const age = state.lastUpdateAt ? `as of ${seconds(now - state.lastUpdateAt)} ago` : 'not loaded yet';
     items.push({
       key: 'link',
-      level: state.link === 'down' ? 'alarm' : 'warn',
-      title: state.link === 'down' ? 'Backend offline' : 'Live link interrupted',
-      text: `No live updates from ${apiLabel}; reconnecting automatically. The state shown is ${age} and may be stale.`,
+      level: offline ? 'alarm' : 'warn',
+      title: offline ? 'Backend offline' : 'Live link interrupted',
+      text: `${state.bootError ?? `No live updates from ${apiLabel}`}. Reconnecting automatically; the state shown is ${age} and may be stale.`,
     });
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, MAX_BANNERS, reducer, type Action, type ConsoleState } from '../src/state/store';
+import { initialState, isStale, MAX_BANNERS, reducer, type Action, type ConsoleState } from '../src/state/store';
 import { view } from './fixtures';
 
 const run = (actions: Action[], from: ConsoleState = initialState) => actions.reduce(reducer, from);
@@ -134,5 +134,23 @@ describe('in-flight and optimistic state', () => {
     const booted = run([{ type: 'BOOT_OK', junctions: [view()], at: T }]);
     expect(run([{ type: 'AUDIT', junctionId: 'junction-b' }], booted).auditSeq).toBe(0);
     expect(run([{ type: 'AUDIT', junctionId: 'junction-a' }], booted).auditSeq).toBe(1);
+  });
+});
+
+describe('staleness', () => {
+  const live = run([{ type: 'BOOT_OK', junctions: [view()], at: T }, { type: 'LINK', state: 'live' }]);
+
+  it('a ping confirms the state and updates the clock skew', () => {
+    const s = run([{ type: 'HEARD', serverTime: '2026-12-07T10:00:31.500Z', at: T + 30_000 }], live);
+    expect(s.lastUpdateAt).toBe(T + 30_000);
+    expect(s.skewMs).toBe(1_500);
+  });
+
+  it('is stale when the stream is not live or the last poll failed', () => {
+    expect(isStale(live)).toBe(false);
+    expect(isStale(run([{ type: 'LINK', state: 'reconnecting' }], live))).toBe(true);
+    const pollFailed = run([{ type: 'BOOT_FAILED', message: 'down' }], live);
+    expect(isStale(pollFailed)).toBe(true);
+    expect(isStale(run([{ type: 'BOOT_OK', junctions: [view()], at: T }], pollFailed))).toBe(false);
   });
 });

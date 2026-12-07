@@ -22,7 +22,7 @@ export interface ConsoleState {
   order: string[];
   selected: string | null;
   link: LinkState;
-  /** Client time of the last state received for the selected junction. */
+  /** Client time the stream last confirmed the selected junction's state (snapshot or ping). */
   lastUpdateAt: number | null;
   /** Server clock minus client clock, so countdowns use the server's notion of time. */
   skewMs: number;
@@ -43,6 +43,7 @@ export type Action =
   | { type: 'SELECT'; id: string }
   | { type: 'SNAPSHOT'; view: JunctionView; fresh: boolean; at: number }
   | { type: 'LINK'; state: LinkState }
+  | { type: 'HEARD'; serverTime: string; at: number }
   | { type: 'AUDIT'; junctionId: string }
   | { type: 'DEVICE'; device: DeviceView }
   | { type: 'BANNER'; level: BannerLevel; title: string; text: string; at: number }
@@ -103,6 +104,10 @@ export function reducer(state: ConsoleState, action: Action): ConsoleState {
 
     case 'LINK':
       return state.link === action.state ? state : { ...state, link: action.state };
+
+    case 'HEARD':
+      // keep-alive from the stream: nothing changed, but what is on screen is confirmed current
+      return { ...state, lastUpdateAt: action.at, skewMs: Date.parse(action.serverTime) - action.at };
 
     case 'AUDIT':
       return action.junctionId === state.selected ? { ...state, auditSeq: state.auditSeq + 1 } : state;
@@ -169,3 +174,6 @@ function mergeView(state: ConsoleState, view: JunctionView, fresh: boolean, at: 
 }
 
 export const isBusy = (state: ConsoleState, key: string) => (state.busy[key] ?? 0) > 0;
+
+/** True when what is on screen may be out of date: the stream is not live, or the last poll failed. */
+export const isStale = (state: ConsoleState) => state.link !== 'live' || state.bootError !== null;

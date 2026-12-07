@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api/client';
 import { openStream } from '../api/stream';
 import type {
@@ -44,6 +44,10 @@ const hashId = () => /^#\/([a-z0-9][a-z0-9-]*)/.exec(location.hash)?.[1] ?? null
 
 export function ConsoleProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState, (s) => ({ ...s, selected: hashId() }));
+  // Bumped to force the stream to reopen when a poll shows the API is gone while the stream still looks open.
+  const [streamEpoch, setStreamEpoch] = useState(0);
+  const linkRef = useRef(state.link);
+  linkRef.current = state.link;
 
   // ---- junction list: load, retry while the API is down, then keep polling for the other junctions
   useEffect(() => {
@@ -58,6 +62,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         if (cancelled) return;
         dispatch({ type: 'BOOT_FAILED', message: err instanceof Error ? err.message : String(err) });
+        if (linkRef.current === 'live') setStreamEpoch((n) => n + 1);
         timer = setTimeout(load, BOOT_RETRY_MS);
       }
     };
@@ -90,9 +95,10 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
     return openStream(selected, {
       onSnapshot: (view, fresh) => dispatch({ type: 'SNAPSHOT', view, fresh, at: Date.now() }),
       onAudit: () => dispatch({ type: 'AUDIT', junctionId: selected }),
+      onPing: (serverTime) => dispatch({ type: 'HEARD', serverTime, at: Date.now() }),
       onLink: (link) => dispatch({ type: 'LINK', state: link }),
     });
-  }, [ready, selected]);
+  }, [ready, selected, streamEpoch]);
 
   // ---- simulated controller status: not streamed, so refresh it whenever the junction changes
   const version = selected ? state.junctions[selected]?.version : undefined;

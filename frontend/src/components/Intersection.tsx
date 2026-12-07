@@ -2,6 +2,7 @@ import { DIRECTIONS, type Direction, type JunctionView, type Light, type Vehicle
 import { DIR_SHORT, MODE_SEVERITY, TYPE_LABEL } from '../lib/labels';
 import { elapsedMs, remainingMs, seconds, useNow } from '../lib/time';
 import { useConsole } from '../state/ConsoleProvider';
+import { isStale } from '../state/store';
 import { Panel } from './Panel';
 
 // Schematic, top-down. Right-hand traffic: vehicles queue in the inbound lane on their right,
@@ -40,7 +41,7 @@ const pretty = (label: string | null) => (label ? label.replace('_', ' ').replac
 export function Intersection({ junction: j }: { junction: JunctionView }) {
   const { state } = useConsole();
   const pending = state.pendingArrivals[j.id] ?? {};
-  const stale = state.link !== 'live';
+  const stale = isStale(state);
 
   return (
     <Panel
