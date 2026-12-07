@@ -314,4 +314,13 @@ Covered by `tests/recovery.test.ts` (kill with a command in flight, kill mid-yel
 
 ## 6. AI / tool usage
 
-_To be completed before submission._
+I built this with **Claude Code**, Anthropic's AI coding agent (model: Claude Opus 5.5), working in this repository under my direction.
+
+| | What they did |
+|---|---|
+| Me | Chose REST and MySQL, and the hosting (Netlify, Render, TiDB Cloud). Split the work into four steps and gave the go-ahead for each one. Set the constraints: nothing hardcoded to Junction A, a plain control-panel look for the console, small single-purpose commits. |
+| Claude Code | Proposed the architecture (a pure `decide()` core, per-junction actors, optimistic versioning, absolute deadlines) and the policies in sections 2–4. Wrote the backend, the console, the tests, the OpenAPI document, `api.http` and this README. Ran the tests and type checks, and drove the console in a headless browser to check the stress test, the offline banners and the mobile layout. Searched the web for current facts, such as which free MySQL hosts still exist. Made the commits under my name. |
+
+**How the output was checked.** The safety rules are enforced by tests, not only by reading the code. In the seeded randomized test, any illegal command throws and fails the run, and every confirmed transition is checked for legality and for full yellow and all-red times, including across random restarts. Every endpoint has HTTP tests, and the concurrent stress case runs both as a test and from the console.
+
+**Other tools:** TypeScript, Vitest, supertest, zod, Swagger UI, and Docker Compose for a local MySQL.
