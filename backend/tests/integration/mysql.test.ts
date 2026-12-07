@@ -3,11 +3,24 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DIRECTIONS, label, queueCounts, type TelemetryEvent } from '../../src/domain/index.js';
 import { InterlockEngine } from '../../src/engine/index.js';
 import { SimulatedPlc } from '../../src/controller/simulated-plc.js';
+import { loadEnv } from '../../src/env.js';
 import { connectionOptions, createPool, migrate, MysqlStore } from '../../src/persistence/index.js';
 import { storeContract } from '../store-contract.js';
 
 // Runs only when TEST_DATABASE_URL points at a disposable database (it is wiped).
+// It can be set in the shell or in backend/.env.
+loadEnv();
 const url = process.env.TEST_DATABASE_URL;
+
+// Wiping the database the API itself uses would destroy real data, so refuse outright.
+function sameDatabase(a: string, b: string): boolean {
+  const x = connectionOptions({ url: a });
+  const y = connectionOptions({ url: b });
+  return x.host === y.host && x.port === y.port && x.database === y.database;
+}
+if (url && process.env.DATABASE_URL && sameDatabase(url, process.env.DATABASE_URL)) {
+  throw new Error('TEST_DATABASE_URL points at the same database as DATABASE_URL; the tests would wipe it. Use a separate database such as interlock_test.');
+}
 
 async function ensureDatabase(dbUrl: string): Promise<void> {
   const { database, ...server } = connectionOptions({ url: dbUrl });
